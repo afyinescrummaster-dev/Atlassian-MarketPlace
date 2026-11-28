@@ -56,6 +56,8 @@ on `one-atlas-qzzp`, do not merge.
 - Fix: always publish opening/opened/failed outcomes via `rovoHandoffOutcome`;
   render banner under header + inline status in Briefs/Overview AI panels
 - Caleb smoke header left in place per Akeem
+- Redeployed Forge development **5.3.0** @ `c2af744`; install confirmed on
+  one-atlas-qzzp; tests 83/83
 
 ---
 
