@@ -193,6 +193,8 @@ test("detail views use the Jira product-page chrome instead of stacked cards", (
   assert.match(learning, /SeriesSpark/);
   assert.match(briefs, /briefs-studio/);
   assert.match(briefs, /Tone rewriting is not available yet/);
+  assert.match(briefs, /rovo-inline-status/);
+  assert.match(app, /rovoHandoffOutcome/);
   assert.match(kit, /Close details/);
   assert.match(kit, /Escape/);
 });

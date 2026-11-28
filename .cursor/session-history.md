@@ -48,6 +48,15 @@ on `one-atlas-qzzp`, do not merge.
 - Tests: 81/81; dashboard build clean; forge lint clean
 - Working tree was clean at deploy; build artifacts not committed
 
+### Follow-up 2026-11-28 — D1 live retest failure
+- 5.2.0 **did** contain the first D1 patch (confirmed tag → `5069b8f`)
+- Live miss: `rovo.open()` can resolve without a panel, and we set **no**
+  note on resolve; `aiMessage` lived only in a bottom page-note the Briefs
+  “AI recommendations” panel never showed
+- Fix: always publish opening/opened/failed outcomes via `rovoHandoffOutcome`;
+  render banner under header + inline status in Briefs/Overview AI panels
+- Caleb smoke header left in place per Akeem
+
 ---
 
 ## 2026-09-21 — [Delivery Intelligence] Fluent Overview restyle (dev 3.4.0)

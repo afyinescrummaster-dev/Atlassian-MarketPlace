@@ -22,9 +22,10 @@ import {
   topCoachAttention,
 } from "./dashboard-ia.js";
 import {
-  ROVO_OPEN_FAILED_NOTE,
+  ROVO_NO_BRIEF_NOTE,
   ROVO_UNAVAILABLE_NOTE,
   resolveRovoHandoff,
+  rovoHandoffOutcome,
 } from "./rovo-handoff.js";
 import { ProductNav } from "./components/DashboardKit.jsx";
 import OverviewView from "./views/OverviewView.jsx";
@@ -145,6 +146,8 @@ export default function App() {
   const [projectKey, setProjectKey] = useState(null);
   const [rovoEnabled, setRovoEnabled] = useState(null);
   const [aiMessage, setAiMessage] = useState(null);
+  const [aiTone, setAiTone] = useState("info");
+  const [rovoBusy, setRovoBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [requestId, setRequestId] = useState(0);
   const [drilldown, setDrilldown] = useState(null);
@@ -267,8 +270,12 @@ export default function App() {
     }
   };
 
+  const publishRovoOutcome = (outcome) => {
+    setAiTone(outcome.tone);
+    setAiMessage(outcome.message);
+  };
+
   const openRovo = async (intent, customPrompt = null) => {
-    setAiMessage(null);
     closeOverflowMenu();
     const decision = resolveRovoHandoff({
       snapshot,
@@ -276,9 +283,19 @@ export default function App() {
       hasPrompt: true,
     });
     if (!decision.proceed) {
-      setAiMessage(decision.message);
+      setRovoBusy(false);
+      publishRovoOutcome(
+        rovoHandoffOutcome({
+          status: "blocked",
+          blockedMessage: decision.message,
+          rovoEnabled,
+        }),
+      );
       return;
     }
+
+    setRovoBusy(true);
+    publishRovoOutcome(rovoHandoffOutcome({ status: "opening" }));
 
     try {
       if (typeof globalThis.console?.debug === "function") {
@@ -300,10 +317,16 @@ export default function App() {
         agentName: AGENT_NAME,
         prompt: customPrompt || buildUserPrompt(snapshot, intent),
       });
-    } catch {
-      setAiMessage(
-        rovoEnabled === false ? ROVO_UNAVAILABLE_NOTE : ROVO_OPEN_FAILED_NOTE,
+      // Bridge may resolve without showing a panel — always leave a visible note.
+      publishRovoOutcome(
+        rovoHandoffOutcome({ status: "opened", rovoEnabled }),
       );
+    } catch {
+      publishRovoOutcome(
+        rovoHandoffOutcome({ status: "failed", rovoEnabled }),
+      );
+    } finally {
+      setRovoBusy(false);
     }
   };
 
@@ -331,7 +354,12 @@ export default function App() {
 
   const openBriefInRovo = () => {
     if (!selectedBrief) {
-      setAiMessage("No brief is ready to send to Rovo yet.");
+      publishRovoOutcome(
+        rovoHandoffOutcome({
+          status: "blocked",
+          blockedMessage: ROVO_NO_BRIEF_NOTE,
+        }),
+      );
       return;
     }
     const prompt = `Review and refine this ${selectedBrief.title} using Delivery Intelligence facts. Keep coaching language careful and do not invent metrics.\n\n${selectedBrief.plain}`;
@@ -764,6 +792,15 @@ export default function App() {
         {snapshot?.sprint ? (
           <ProductNav tabs={DASHBOARD_TABS} activeId={activeTab} onChange={switchTab} />
         ) : null}
+        {aiMessage ? (
+          <p
+            className={`note rovo-status-banner tone-${aiTone}`}
+            role="status"
+            aria-live="polite"
+          >
+            {aiMessage}
+          </p>
+        ) : null}
       </header>
 
       {!snapshot?.sprint ? (
@@ -796,6 +833,9 @@ export default function App() {
               copyMessage={copyMessage}
               openBriefInRovo={openBriefInRovo}
               onOpenRovo={() => openRovo(ROVO_INTENTS.recommend)}
+              aiMessage={aiMessage}
+              rovoBusy={rovoBusy}
+              rovoEnabled={rovoEnabled}
             />
           ) : null}
 
@@ -854,6 +894,10 @@ export default function App() {
               copyMessage={copyMessage}
               onCopy={copyBrief}
               onOpenRovo={openBriefInRovo}
+              aiMessage={aiMessage}
+              aiTone={aiTone}
+              rovoBusy={rovoBusy}
+              rovoEnabled={rovoEnabled}
             />
           ) : null}
 
@@ -863,11 +907,6 @@ export default function App() {
             <p className="note page-note" role="status">
               {ROVO_UNAVAILABLE_NOTE} AI explanations require Rovo on a paid
               Jira plan.
-            </p>
-          ) : null}
-          {aiMessage ? (
-            <p className="note page-note" role="status">
-              {aiMessage}
             </p>
           ) : null}
         </>

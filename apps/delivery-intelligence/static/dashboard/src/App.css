@@ -598,6 +598,50 @@
   color: var(--text-subtle);
 }
 
+.rovo-status-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f4f5f7;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.rovo-inline-status {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #f4f5f7;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.tone-warn,
+.rovo-status-banner.tone-warn,
+.rovo-inline-status.tone-warn {
+  background: #fffae6;
+  border-color: #ffc400;
+  color: #172b4d;
+}
+
+.tone-bad,
+.rovo-status-banner.tone-bad,
+.rovo-inline-status.tone-bad {
+  background: #ffebe6;
+  border-color: #ff5630;
+  color: #172b4d;
+}
+
+.tone-info,
+.rovo-status-banner.tone-info,
+.rovo-inline-status.tone-info {
+  background: #deebff;
+  border-color: #b3d4ff;
+  color: #172b4d;
+}
+
 .state {
   padding: 40px 16px;
   text-align: center;

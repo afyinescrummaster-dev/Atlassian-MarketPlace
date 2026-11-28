@@ -1,9 +1,16 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  ROVO_HANDOFF_SENT_NOTE,
   ROVO_NO_SPRINT_NOTE,
+  ROVO_OPEN_FAILED_NOTE,
+  ROVO_OPENING_NOTE,
   ROVO_UNAVAILABLE_NOTE,
   resolveRovoHandoff,
+  rovoHandoffOutcome,
 } from "../static/dashboard/src/rovo-handoff.js";
 import { compactSnapshotForRovo } from "../src/resolvers/rovo-actions.js";
 
@@ -38,6 +45,40 @@ test("resolveRovoHandoff proceeds when Rovo is enabled", () => {
   });
   assert.equal(result.proceed, true);
   assert.equal(result.message, null);
+});
+
+test("rovoHandoffOutcome never returns an empty message after open resolves", () => {
+  const opened = rovoHandoffOutcome({ status: "opened", rovoEnabled: true });
+  assert.ok(opened.message);
+  assert.equal(opened.message, ROVO_HANDOFF_SENT_NOTE);
+  assert.match(opened.message, /If no Rovo panel appeared/i);
+
+  const opening = rovoHandoffOutcome({ status: "opening" });
+  assert.equal(opening.message, ROVO_OPENING_NOTE);
+
+  const failed = rovoHandoffOutcome({ status: "failed", rovoEnabled: true });
+  assert.equal(failed.message, ROVO_OPEN_FAILED_NOTE);
+
+  const blocked = rovoHandoffOutcome({
+    status: "blocked",
+    blockedMessage: ROVO_UNAVAILABLE_NOTE,
+  });
+  assert.equal(blocked.message, ROVO_UNAVAILABLE_NOTE);
+});
+
+test("Briefs Create with Rovo surfaces handoff status in the AI recommendations panel", () => {
+  const root = dirname(fileURLToPath(import.meta.url));
+  const briefs = readFileSync(
+    join(root, "../static/dashboard/src/views/BriefsView.jsx"),
+    "utf8",
+  );
+  const app = readFileSync(join(root, "../static/dashboard/src/App.jsx"), "utf8");
+  assert.match(briefs, /aiMessage/);
+  assert.match(briefs, /rovo-inline-status/);
+  assert.match(briefs, /AI recommendations/);
+  assert.match(app, /rovoHandoffOutcome/);
+  assert.match(app, /status: "opened"/);
+  assert.match(app, /rovo-status-banner/);
 });
 
 test("compactSnapshotForRovo keeps agent payload fields without inventing metrics", () => {

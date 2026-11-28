@@ -44,6 +44,9 @@ export default function OverviewView({
   copyMessage,
   openBriefInRovo,
   onOpenRovo,
+  aiMessage = null,
+  rovoBusy = false,
+  rovoEnabled = null,
 }) {
   const flow = paceFlow(snapshot);
   const recommendations = recommendedNow(snapshot);
@@ -263,10 +266,25 @@ export default function OverviewView({
             <button className="btn" type="button" disabled={!selectedBrief} onClick={() => copyBrief(false)}>
               Copy brief
             </button>
-            <button className="btn primary" type="button" disabled={!selectedBrief} onClick={openBriefInRovo}>
-              Create with Rovo
+            <button
+              className="btn primary"
+              type="button"
+              disabled={!selectedBrief || rovoBusy}
+              onClick={openBriefInRovo}
+            >
+              {rovoBusy ? "Opening Rovo…" : "Create with Rovo"}
             </button>
           </div>
+          {aiMessage ? (
+            <p className="note rovo-inline-status" role="status" aria-live="polite">
+              {aiMessage}
+            </p>
+          ) : null}
+          {rovoEnabled === false && !aiMessage ? (
+            <p className="note tone-warn" role="status">
+              Rovo is not enabled on this site.
+            </p>
+          ) : null}
           {copyMessage ? <p className="note">{copyMessage}</p> : null}
         </Surface>
       </div>
