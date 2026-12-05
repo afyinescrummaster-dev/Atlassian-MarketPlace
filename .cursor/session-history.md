@@ -7,6 +7,33 @@ Update this file at the end of meaningful sessions.
 
 ---
 
+## 2026-12-05 — [Delivery Intelligence] Gap A sprint goal (V1 IN)
+
+### Goal
+Akeem product decision: sprint-goal item (Sparky Gap A) is IN for V1.
+Display + missing-goal readiness finding only. No health formula / scoring
+changes. Stay on stabilization branch / PR #11. Deploy + upgrade qbzs.
+
+### Branch
+`cursor/di-stabilization-round-1-0bfb` @ `db03c52f1ef5`
+
+### Done
+- Overview + header show sprint goal when set; blank when absent
+- `missing_sprint_goal` HIGH readiness finding (same band as missing description)
+- Finding flows into `readinessFindings` / Rovo `compactSnapshotForRovo`
+- `score.js` untouched; health scores unchanged with/without goal
+
+### Tests
+86/86 passing (`npm test` in `apps/delivery-intelligence`)
+
+### Deploy
+- Forge development **5.5.0** (`deploy/di/development/5.5.0`) @ `db03c52`
+- `one-atlas-qbzs`: install upgrade → already at latest / Up-to-date
+- `one-atlas-qzzp`: not targeted by install commands
+- No merges; legacy app untouched; no production deploy
+
+---
+
 ## 2026-11-27 — [Delivery Intelligence] Gate 1 stabilization round 1
 
 ### Goal
