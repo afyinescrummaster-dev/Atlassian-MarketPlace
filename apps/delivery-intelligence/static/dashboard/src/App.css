@@ -598,6 +598,72 @@
   color: var(--text-subtle);
 }
 
+.sprint-goal {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--primary, #0052cc);
+  background: rgba(0, 82, 204, 0.04);
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.sprint-goal .kicker {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.command-item.sprint-goal-chip {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rovo-status-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f4f5f7;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.rovo-inline-status {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #f4f5f7;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.tone-warn,
+.rovo-status-banner.tone-warn,
+.rovo-inline-status.tone-warn {
+  background: #fffae6;
+  border-color: #ffc400;
+  color: #172b4d;
+}
+
+.tone-bad,
+.rovo-status-banner.tone-bad,
+.rovo-inline-status.tone-bad {
+  background: #ffebe6;
+  border-color: #ff5630;
+  color: #172b4d;
+}
+
+.tone-info,
+.rovo-status-banner.tone-info,
+.rovo-inline-status.tone-info {
+  background: #deebff;
+  border-color: #b3d4ff;
+  color: #172b4d;
+}
+
 .state {
   padding: 40px 16px;
   text-align: center;
@@ -923,8 +989,22 @@
 
 .table-tools {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #f4f5f7;
+  font-size: 12px;
+  color: var(--text-subtle, #5e6c84);
 }
 
 .search,

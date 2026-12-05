@@ -21,7 +21,7 @@ const compactAnomaly = (item) => ({
   suggestedAction: item.suggestedAction || null,
 });
 
-const compactSnapshot = (snapshot) => {
+export const compactSnapshotForRovo = (snapshot) => {
   if (!snapshot) {
     return null;
   }
@@ -34,6 +34,7 @@ const compactSnapshot = (snapshot) => {
           name: snapshot.sprint.name,
           startDate: snapshot.sprint.startDate,
           endDate: snapshot.sprint.endDate,
+          goal: snapshot.sprint.goal || snapshot.readiness?.sprintGoal || null,
         }
       : null,
     healthScore: snapshot.healthScore,
@@ -126,7 +127,7 @@ export const getSprintHealthSnapshot = async (payload) => {
     return { error: result.error || "unavailable" };
   }
 
-  return compactSnapshot(result.snapshot);
+  return compactSnapshotForRovo(result.snapshot);
 };
 
 export const getIssueDeliveryContext = async (payload) => {

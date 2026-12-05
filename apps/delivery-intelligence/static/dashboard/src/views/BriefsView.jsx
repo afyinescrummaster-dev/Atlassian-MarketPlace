@@ -17,6 +17,10 @@ export default function BriefsView({
   copyMessage,
   onCopy,
   onOpenRovo,
+  aiMessage = null,
+  aiTone = "info",
+  rovoBusy = false,
+  rovoEnabled = null,
 }) {
   const [tone, setTone] = useState("concise");
   const [detail, setDetail] = useState("executive");
@@ -72,10 +76,17 @@ export default function BriefsView({
           </label>
           <label className="field">
             <span>Tone</span>
-            <select value={tone} onChange={(event) => setTone(event.target.value)}>
+            <select
+              value={tone}
+              onChange={(event) => setTone(event.target.value)}
+              disabled
+              aria-disabled="true"
+              title="Tone rewriting is not available yet"
+            >
               <option value="concise">Concise</option>
               <option value="direct">Direct</option>
             </select>
+            <span className="note">Tone rewriting is not available yet — briefs use a fixed coaching voice.</span>
           </label>
           <label className="field">
             <span>Detail level</span>
@@ -153,10 +164,22 @@ export default function BriefsView({
           </aside>
           <aside className="panel">
             <div className="kicker">AI recommendations</div>
-            <p className="sub">
-              Added only when you choose Create with Rovo. Rovo may improve framing and
-              next steps, but it must not change objective metrics.
-            </p>
+            {aiMessage ? (
+              <p className={`note rovo-inline-status tone-${aiTone}`} role="status" aria-live="polite">
+                {aiMessage}
+              </p>
+            ) : (
+              <p className="sub">
+                Added only when you choose Create with Rovo or ask Rovo to draft. Rovo may
+                improve framing and next steps, but it must not change objective metrics.
+              </p>
+            )}
+            {rovoEnabled === false ? (
+              <p className="note tone-warn" role="status">
+                Rovo is not enabled on this site — Create with Rovo will explain that
+                instead of opening silently.
+              </p>
+            ) : null}
             <p className="note">Partial previous-sprint data is never invented.</p>
           </aside>
           <aside className="panel">
@@ -171,12 +194,17 @@ export default function BriefsView({
               <button
                 className="btn primary"
                 type="button"
-                disabled={!selected}
+                disabled={!selected || rovoBusy}
                 onClick={onOpenRovo}
               >
-                Create with Rovo
+                {rovoBusy ? "Opening Rovo…" : "Create with Rovo"}
               </button>
             </div>
+            {aiMessage ? (
+              <p className={`note rovo-inline-status tone-${aiTone}`} role="status">
+                {aiMessage}
+              </p>
+            ) : null}
             {copyMessage ? <p className="note">{copyMessage}</p> : null}
           </aside>
         </div>

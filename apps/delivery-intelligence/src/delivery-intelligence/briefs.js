@@ -1,5 +1,5 @@
 import { CAPABILITY_STATUS } from "./constants.js";
-import { ATTENTION_LEVEL, PACING_STATE } from "./thresholds.js";
+import { ATTENTION_LEVEL, PACING_STATE, pacingStateLabel } from "./thresholds.js";
 
 const line = (text) => (text ? `${text}\n` : "");
 
@@ -70,9 +70,9 @@ export const buildBriefs = ({
           `Project ${projectKey}, sprint ${sprintName}.`,
           `Health ${health}. Completion ${snapshotCore?.completionPercent ?? "—"}%.`,
           pace?.sprintPace?.elapsedPercent != null
-            ? `Sprint time elapsed ${pace.sprintPace.elapsedPercent}%; pacing state ${
-                pace.sprintPace.pacingState || "unavailable"
-              }.`
+            ? `Sprint time elapsed ${pace.sprintPace.elapsedPercent}%; pacing ${pacingStateLabel(
+                pace.sprintPace.pacingState,
+              )}.`
             : null,
           readiness?.assessment
             ? `Readiness assessment: ${readiness.assessment}.`
@@ -196,7 +196,7 @@ export const buildBriefs = ({
         body: [
           "Use evidence carefully: undetected acceptance criteria are not proof criteria are missing.",
           "Talk about systems and flow — not individual performance.",
-          "Sprint goal presence or absence does not affect readiness or health scoring.",
+          "A missing sprint goal is a readiness visibility finding only — it does not change the health score.",
         ].join("\n"),
       },
     ],

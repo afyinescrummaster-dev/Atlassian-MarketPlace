@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke, router, rovo, view } from "@forge/bridge";
 import {
   ROVO_INTENTS,
@@ -21,6 +21,12 @@ import {
   paceHeadline,
   topCoachAttention,
 } from "./dashboard-ia.js";
+import {
+  ROVO_NO_BRIEF_NOTE,
+  ROVO_UNAVAILABLE_NOTE,
+  resolveRovoHandoff,
+  rovoHandoffOutcome,
+} from "./rovo-handoff.js";
 import { ProductNav } from "./components/DashboardKit.jsx";
 import OverviewView from "./views/OverviewView.jsx";
 import ReadinessView from "./views/ReadinessView.jsx";
@@ -140,6 +146,8 @@ export default function App() {
   const [projectKey, setProjectKey] = useState(null);
   const [rovoEnabled, setRovoEnabled] = useState(null);
   const [aiMessage, setAiMessage] = useState(null);
+  const [aiTone, setAiTone] = useState("info");
+  const [rovoBusy, setRovoBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [requestId, setRequestId] = useState(0);
   const [drilldown, setDrilldown] = useState(null);
@@ -147,6 +155,24 @@ export default function App() {
   const [briefKind, setBriefKind] = useState("team");
   const [copyMessage, setCopyMessage] = useState(null);
   const [activeTab, setActiveTab] = useState("overview");
+  const overflowRef = useRef(null);
+
+  const closeOverflowMenu = () => {
+    if (overflowRef.current) {
+      overflowRef.current.open = false;
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      closeOverflowMenu();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -244,17 +270,32 @@ export default function App() {
     }
   };
 
+  const publishRovoOutcome = (outcome) => {
+    setAiTone(outcome.tone);
+    setAiMessage(outcome.message);
+  };
+
   const openRovo = async (intent, customPrompt = null) => {
-    setAiMessage(null);
-    if (!snapshot) {
-      return;
-    }
-    if (rovoEnabled === false) {
-      setAiMessage(
-        "Atlassian Rovo is not enabled on this site. Deterministic sprint intelligence below still works.",
+    closeOverflowMenu();
+    const decision = resolveRovoHandoff({
+      snapshot,
+      rovoEnabled,
+      hasPrompt: true,
+    });
+    if (!decision.proceed) {
+      setRovoBusy(false);
+      publishRovoOutcome(
+        rovoHandoffOutcome({
+          status: "blocked",
+          blockedMessage: decision.message,
+          rovoEnabled,
+        }),
       );
       return;
     }
+
+    setRovoBusy(true);
+    publishRovoOutcome(rovoHandoffOutcome({ status: "opening" }));
 
     try {
       if (typeof globalThis.console?.debug === "function") {
@@ -266,6 +307,7 @@ export default function App() {
           addedIssueCount: snapshot?.addedIssueCount,
           scopeChangePercent: snapshot?.scopeChangePercent,
           carryoverCount: snapshot?.carryoverCount,
+          intent,
         });
       }
 
@@ -275,10 +317,16 @@ export default function App() {
         agentName: AGENT_NAME,
         prompt: customPrompt || buildUserPrompt(snapshot, intent),
       });
-    } catch {
-      setAiMessage(
-        "Could not open the Delivery Intelligence agent. Check that Rovo is enabled and this app is installed.",
+      // Bridge may resolve without showing a panel — always leave a visible note.
+      publishRovoOutcome(
+        rovoHandoffOutcome({ status: "opened", rovoEnabled }),
       );
+    } catch {
+      publishRovoOutcome(
+        rovoHandoffOutcome({ status: "failed", rovoEnabled }),
+      );
+    } finally {
+      setRovoBusy(false);
     }
   };
 
@@ -286,7 +334,9 @@ export default function App() {
 
   const copyBrief = async (asMarkdown = false) => {
     setCopyMessage(null);
+    closeOverflowMenu();
     if (!selectedBrief) {
+      setCopyMessage("No brief is available to copy yet.");
       return;
     }
     const text = asMarkdown ? selectedBrief.markdown : selectedBrief.plain;
@@ -304,6 +354,12 @@ export default function App() {
 
   const openBriefInRovo = () => {
     if (!selectedBrief) {
+      publishRovoOutcome(
+        rovoHandoffOutcome({
+          status: "blocked",
+          blockedMessage: ROVO_NO_BRIEF_NOTE,
+        }),
+      );
       return;
     }
     const prompt = `Review and refine this ${selectedBrief.title} using Delivery Intelligence facts. Keep coaching language careful and do not invent metrics.\n\n${selectedBrief.plain}`;
@@ -687,6 +743,11 @@ export default function App() {
             {snapshot?.sprint ? (
               <>
                 <span className="command-item">Sprint: {snapshot.sprint.name}</span>
+                {String(snapshot.sprint.goal || "").trim() ? (
+                  <span className="command-item sprint-goal-chip" title={String(snapshot.sprint.goal).trim()}>
+                    Goal: {String(snapshot.sprint.goal).trim()}
+                  </span>
+                ) : null}
                 {sprintEnded ? (
                   <span className="pill bad">Sprint end date passed</span>
                 ) : (
@@ -709,16 +770,24 @@ export default function App() {
                 Create brief
               </button>
             ) : null}
-            <details className="overflow">
+            <details className="overflow" ref={overflowRef}>
               <summary className="btn icon-btn" aria-label="More actions">⋯</summary>
               <div className="overflow-menu" role="menu">
-                <button type="button" role="menuitem" disabled={!snapshot?.sprint} onClick={() => openRovo(ROVO_INTENTS.explain)}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => openRovo(ROVO_INTENTS.explain)}
+                >
                   Explain sprint
                 </button>
-                <button type="button" role="menuitem" disabled={!snapshot?.sprint} onClick={() => openRovo(ROVO_INTENTS.recommend)}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => openRovo(ROVO_INTENTS.recommend)}
+                >
                   Recommend actions
                 </button>
-                <button type="button" role="menuitem" disabled={!selectedBrief} onClick={() => copyBrief(true)}>
+                <button type="button" role="menuitem" onClick={() => copyBrief(true)}>
                   Copy Markdown
                 </button>
               </div>
@@ -727,6 +796,15 @@ export default function App() {
         </div>
         {snapshot?.sprint ? (
           <ProductNav tabs={DASHBOARD_TABS} activeId={activeTab} onChange={switchTab} />
+        ) : null}
+        {aiMessage ? (
+          <p
+            className={`note rovo-status-banner tone-${aiTone}`}
+            role="status"
+            aria-live="polite"
+          >
+            {aiMessage}
+          </p>
         ) : null}
       </header>
 
@@ -760,6 +838,9 @@ export default function App() {
               copyMessage={copyMessage}
               openBriefInRovo={openBriefInRovo}
               onOpenRovo={() => openRovo(ROVO_INTENTS.recommend)}
+              aiMessage={aiMessage}
+              rovoBusy={rovoBusy}
+              rovoEnabled={rovoEnabled}
             />
           ) : null}
 
@@ -818,18 +899,21 @@ export default function App() {
               copyMessage={copyMessage}
               onCopy={copyBrief}
               onOpenRovo={openBriefInRovo}
+              aiMessage={aiMessage}
+              aiTone={aiTone}
+              rovoBusy={rovoBusy}
+              rovoEnabled={rovoEnabled}
             />
           ) : null}
 
           {renderDrilldown(drilldown)}
           {navMessage ? <p className="note page-note">{navMessage}</p> : null}
           {rovoEnabled === false ? (
-            <p className="note page-note">
-              Atlassian Rovo is not enabled on this site. Deterministic metrics
-              remain available; AI explanations require Rovo on a paid Jira plan.
+            <p className="note page-note" role="status">
+              {ROVO_UNAVAILABLE_NOTE} AI explanations require Rovo on a paid
+              Jira plan.
             </p>
           ) : null}
-          {aiMessage ? <p className="note page-note">{aiMessage}</p> : null}
         </>
       )}
     </div>

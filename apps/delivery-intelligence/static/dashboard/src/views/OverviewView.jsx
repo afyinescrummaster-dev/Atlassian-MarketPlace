@@ -44,6 +44,9 @@ export default function OverviewView({
   copyMessage,
   openBriefInRovo,
   onOpenRovo,
+  aiMessage = null,
+  rovoBusy = false,
+  rovoEnabled = null,
 }) {
   const flow = paceFlow(snapshot);
   const recommendations = recommendedNow(snapshot);
@@ -57,6 +60,12 @@ export default function OverviewView({
         <Surface tone="elevated tint" className="outlook" aria-label="Delivery outlook">
           <div className="section-kicker">Delivery outlook</div>
           <p className="section-sub">A data-driven view of the sprint: ended, what changed, and what to do next.</p>
+          {String(snapshot.sprint?.goal || "").trim() ? (
+            <p className="sprint-goal" aria-label="Sprint goal">
+              <span className="kicker">Sprint goal</span>
+              {String(snapshot.sprint.goal).trim()}
+            </p>
+          ) : null}
           <div className="outlook-body">
             <RingMeter
               value={snapshot.healthScore}
@@ -73,7 +82,7 @@ export default function OverviewView({
                   onClick={() => showDrilldown("added")}
                 >
                   <strong>{formatSigned(snapshot.scopeChangePercent, "%")}</strong>
-                  <span>Scope growth</span>
+                  <span>Additions growth</span>
                 </button>
                 <button
                   className={`metric-chip ${drilldown === "stale" ? "active" : ""}`}
@@ -142,14 +151,14 @@ export default function OverviewView({
             <strong>{formatMetric(snapshot.addedIssueCount)}</strong>
             <span>Added after start</span>
           </button>
-          <span aria-hidden="true">=</span>
+          <span aria-hidden="true">→</span>
           <button type="button" onClick={() => showDrilldown("completion")}>
             <strong>{formatMetric(snapshot.currentIssueCount)}</strong>
             <span>Current scope</span>
           </button>
           <button className="growth" type="button" onClick={() => showDrilldown("added")}>
             <strong>{formatSigned(snapshot.scopeChangePercent, "%")}</strong>
-            <span>Scope growth</span>
+            <span>Additions growth</span>
           </button>
           <div className="elapsed">
             <span>{flow.elapsedPercent ?? "—"}% of sprint time elapsed</span>
@@ -161,6 +170,10 @@ export default function OverviewView({
         </div>
         <FlowTrack notStarted={flow.notStarted} inProgress={flow.inProgress} done={flow.done} />
       </div>
+      <p className="note page-note">
+        Additions growth uses original commitment as the denominator. Removed / de-scoped
+        history is unavailable, so this is not a net scope change.
+      </p>
 
       <div className="split-hero">
         <Surface tone="plain" className="focus-queue">
@@ -259,10 +272,25 @@ export default function OverviewView({
             <button className="btn" type="button" disabled={!selectedBrief} onClick={() => copyBrief(false)}>
               Copy brief
             </button>
-            <button className="btn primary" type="button" disabled={!selectedBrief} onClick={openBriefInRovo}>
-              Create with Rovo
+            <button
+              className="btn primary"
+              type="button"
+              disabled={!selectedBrief || rovoBusy}
+              onClick={openBriefInRovo}
+            >
+              {rovoBusy ? "Opening Rovo…" : "Create with Rovo"}
             </button>
           </div>
+          {aiMessage ? (
+            <p className="note rovo-inline-status" role="status" aria-live="polite">
+              {aiMessage}
+            </p>
+          ) : null}
+          {rovoEnabled === false && !aiMessage ? (
+            <p className="note tone-warn" role="status">
+              Rovo is not enabled on this site.
+            </p>
+          ) : null}
           {copyMessage ? <p className="note">{copyMessage}</p> : null}
         </Surface>
       </div>
