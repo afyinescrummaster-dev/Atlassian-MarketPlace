@@ -743,6 +743,11 @@ export default function App() {
             {snapshot?.sprint ? (
               <>
                 <span className="command-item">Sprint: {snapshot.sprint.name}</span>
+                {String(snapshot.sprint.goal || "").trim() ? (
+                  <span className="command-item sprint-goal-chip" title={String(snapshot.sprint.goal).trim()}>
+                    Goal: {String(snapshot.sprint.goal).trim()}
+                  </span>
+                ) : null}
                 {sprintEnded ? (
                   <span className="pill bad">Sprint end date passed</span>
                 ) : (

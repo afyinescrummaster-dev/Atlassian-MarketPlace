@@ -129,9 +129,30 @@ test("compactSnapshotForRovo keeps agent payload fields without inventing metric
   });
 
   assert.equal(compact.sprint.name, "Sprint 12");
-  assert.equal(compact.sprint.goal, undefined);
+  assert.equal(compact.sprint.goal, "Ship");
   assert.equal(compact.scopeChangePercent, 62.5);
   assert.equal(compact.sprintPace.pacingState, "behind_current_pace");
   assert.equal(compact.briefs.teamUpdate, "Team update body");
   assert.equal(compactSnapshotForRovo(null), null);
+});
+
+test("compactSnapshotForRovo includes missing sprint goal readiness findings for Rovo facts", () => {
+  const compact = compactSnapshotForRovo({
+    sprint: { id: 1, name: "Sprint A", goal: null },
+    readiness: { assessment: "Review recommended", sprintGoal: null },
+    readinessFindings: [
+      {
+        severity: "high",
+        issueKey: null,
+        signalType: "missing_sprint_goal",
+        explanation: "Sprint has no goal set. Agreeing on a sprint goal helps the team align.",
+        suggestedAction: "Set a concise sprint goal in Jira.",
+      },
+    ],
+  });
+
+  assert.equal(compact.sprint.goal, null);
+  assert.equal(compact.readinessFindingCount, 1);
+  assert.equal(compact.readinessFindings[0].signalType, "missing_sprint_goal");
+  assert.match(compact.readinessFindings[0].explanation, /Sprint has no goal set/i);
 });

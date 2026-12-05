@@ -198,8 +198,9 @@ export default function ReadinessView({
         </EvidenceDrawer>
       </div>
       <p className="footnote">
-        The sprint goal does not affect readiness. Readiness insights are based on issue
-        data, acceptance criteria, estimates, and ownership using heuristics — not absolute judgments.
+        A missing sprint goal is shown as a readiness finding for coaching visibility; it does
+        not change the health score. Other readiness insights use issue data, acceptance
+        criteria, estimates, and ownership heuristics — not absolute judgments.
       </p>
     </section>
   );

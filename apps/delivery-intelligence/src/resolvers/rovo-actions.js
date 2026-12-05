@@ -34,6 +34,7 @@ export const compactSnapshotForRovo = (snapshot) => {
           name: snapshot.sprint.name,
           startDate: snapshot.sprint.startDate,
           endDate: snapshot.sprint.endDate,
+          goal: snapshot.sprint.goal || snapshot.readiness?.sprintGoal || null,
         }
       : null,
     healthScore: snapshot.healthScore,

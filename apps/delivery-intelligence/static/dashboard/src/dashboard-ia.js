@@ -24,6 +24,7 @@ export const READINESS_NAV_LABELS = {
   unusually_large: "Large relative",
   missing_parent: "Parent/dependency",
   dependency_risk: "Parent/dependency",
+  missing_sprint_goal: "Sprint goal",
 };
 
 export const READINESS_SIGNAL_TITLES = {
@@ -38,6 +39,7 @@ export const READINESS_SIGNAL_TITLES = {
   unusually_large: "Unusually large issues",
   missing_parent: "Missing parent",
   dependency_risk: "Dependency risk",
+  missing_sprint_goal: "Sprint has no goal set",
 };
 
 export const PACE_SIGNAL_TITLES = {
@@ -655,6 +657,7 @@ export const READINESS_CONVERSATIONS = {
   unusually_large: "Can this be split so progress is visible this sprint?",
   missing_parent: "Which parent or epic should this work roll up to?",
   dependency_risk: "What external decision or team is this waiting on?",
+  missing_sprint_goal: "What single outcome would make this sprint successful for the team?",
 };
 
 export const READINESS_WHY = {
@@ -670,6 +673,8 @@ export const READINESS_WHY = {
   unusually_large: "Oversized items hide aging WIP and make completion harder to see.",
   missing_parent: "Missing parent context can hide dependency and priority conversations.",
   dependency_risk: "External dependencies need an owner and a next check-in, not silent progress.",
+  missing_sprint_goal:
+    "Without a sprint goal, the team lacks a shared success signal for trade-offs during the sprint.",
 };
 
 const qualityScore = (findingCount, denominator) => {
@@ -737,10 +742,14 @@ export const readinessHeadline = (snapshot = null) => {
 
 export const readinessIssueRows = (findings = [], issueIndex = new Map()) =>
   (findings || []).map((finding) => {
-    const issue = issueIndex.get(finding.issueKey) || {};
+    const issue = finding.issueKey ? issueIndex.get(finding.issueKey) || {} : {};
     return {
-      key: finding.issueKey,
-      summary: issue.summary || finding.issueSummary || "",
+      key: finding.issueKey || `signal:${finding.signalType}`,
+      summary:
+        issue.summary ||
+        finding.issueSummary ||
+        READINESS_SIGNAL_TITLES[finding.signalType] ||
+        "",
       statusName: issue.statusName || null,
       severity: normalizeSeverity(finding.severity),
       evidence: finding.evidence || finding.explanation || "",

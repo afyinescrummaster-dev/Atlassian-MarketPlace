@@ -60,6 +60,12 @@ export default function OverviewView({
         <Surface tone="elevated tint" className="outlook" aria-label="Delivery outlook">
           <div className="section-kicker">Delivery outlook</div>
           <p className="section-sub">A data-driven view of the sprint: ended, what changed, and what to do next.</p>
+          {String(snapshot.sprint?.goal || "").trim() ? (
+            <p className="sprint-goal" aria-label="Sprint goal">
+              <span className="kicker">Sprint goal</span>
+              {String(snapshot.sprint.goal).trim()}
+            </p>
+          ) : null}
           <div className="outlook-body">
             <RingMeter
               value={snapshot.healthScore}

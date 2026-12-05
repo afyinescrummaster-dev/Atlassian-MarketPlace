@@ -194,7 +194,7 @@ test("status changelog entries do not break sprint membership classification", (
   assert.equal(classification.carryover, true);
 });
 
-test("computeReadiness ignores sprint goal and flags missing description carefully", () => {
+test("computeReadiness flags missing description carefully when a sprint goal is present", () => {
   const readiness = computeReadiness({
     issues: [
       {
@@ -208,7 +208,7 @@ test("computeReadiness ignores sprint goal and flags missing description careful
         blockedLinksCount: 0,
       },
     ],
-    sprint: { ...sprint, goal: "" },
+    sprint: { ...sprint, goal: "Ship the payments API" },
     scope: { addedIssueKeys: [], originalCommittedIssueKeys: ["PAY-1"] },
     carryover: { carryoverIssueKeys: [] },
     blocked: { blockedIssues: [] },
@@ -219,17 +219,132 @@ test("computeReadiness ignores sprint goal and flags missing description careful
     now: new Date("2026-08-12T12:00:00.000Z"),
   });
 
-  assert.equal(readiness.sprintGoalPolicy.affectsReadiness, false);
+  assert.equal(readiness.sprintGoalPolicy.affectsHealth, false);
+  assert.equal(readiness.sprintGoalPolicy.raisesFindingWhenMissing, true);
+  assert.equal(readiness.sprintGoal, "Ship the payments API");
   assert.ok(
     readiness.findings.some((row) => row.signalType === "missing_description"),
   );
-  assert.ok(
-    !JSON.stringify(readiness).toLowerCase().includes("sprint goal is missing"),
+  assert.equal(
+    readiness.findings.some((row) => row.signalType === "missing_sprint_goal"),
+    false,
   );
   assert.ok(
     [READINESS_ASSESSMENT.REVIEW_RECOMMENDED, READINESS_ASSESSMENT.NEEDS_ATTENTION].includes(
       readiness.assessment,
     ),
+  );
+});
+
+test("missing sprint goal raises a readiness finding without changing health scoring", () => {
+  const baseIssues = [
+    {
+      key: "PAY-1",
+      summary: "Described work",
+      statusCategoryKey: "new",
+      statusName: "To Do",
+      description: "A meaningful description with enough words for quality checks.",
+      updated: "2026-08-10T09:00:00.000Z",
+      labels: [],
+      blockedLinksCount: 0,
+      assigneeAccountId: "user-1",
+      assigneeDisplayName: "Alex",
+    },
+  ];
+  const common = {
+    issues: baseIssues,
+    scope: { addedIssueKeys: [], originalCommittedIssueKeys: ["PAY-1"] },
+    carryover: { carryoverIssueKeys: [] },
+    blocked: { blockedIssues: [] },
+    estimation: {
+      usable: false,
+      capability: { status: "unavailable", reason: "No estimation field" },
+    },
+    now: new Date("2026-08-12T12:00:00.000Z"),
+  };
+
+  const withGoal = computeReadiness({
+    ...common,
+    sprint: { ...sprint, goal: "Deliver the checkout path" },
+  });
+  const withoutGoal = computeReadiness({
+    ...common,
+    sprint: { ...sprint, goal: "" },
+  });
+
+  assert.equal(
+    withGoal.findings.some((row) => row.signalType === "missing_sprint_goal"),
+    false,
+  );
+  assert.ok(
+    withoutGoal.findings.some((row) => row.signalType === "missing_sprint_goal"),
+  );
+  const missing = withoutGoal.findings.find((row) => row.signalType === "missing_sprint_goal");
+  assert.equal(missing.severity, "high");
+  assert.match(missing.explanation, /Sprint has no goal set/i);
+  assert.equal(withoutGoal.counts.missingSprintGoal, 1);
+  assert.equal(withGoal.sprintGoal, "Deliver the checkout path");
+  assert.equal(withoutGoal.sprintGoal, null);
+
+  const healthWith = calculateHealthScore({
+    completionPercent: 0,
+    scopeChangePercent: 0,
+    carryoverCount: 0,
+    blockedCount: 0,
+    staleCount: 0,
+  });
+  const healthWithout = calculateHealthScore({
+    completionPercent: 0,
+    scopeChangePercent: 0,
+    carryoverCount: 0,
+    blockedCount: 0,
+    staleCount: 0,
+  });
+  assert.equal(healthWith.score, healthWithout.score);
+
+  const snapWith = buildHealthSnapshot({
+    context: { projectKey: "PAY", boardId: 7 },
+    sprint: { ...sprint, goal: "Deliver the checkout path" },
+    issues: baseIssues,
+    changelogsByKey: {
+      "PAY-1": [
+        {
+          at: "2026-07-28T09:00:00.000Z",
+          from: null,
+          to: sprint.name,
+          fromId: null,
+          toId: String(sprint.id),
+        },
+      ],
+    },
+    estimation: common.estimation,
+    now: common.now,
+  });
+  const snapWithout = buildHealthSnapshot({
+    context: { projectKey: "PAY", boardId: 7 },
+    sprint: { ...sprint, goal: "" },
+    issues: baseIssues,
+    changelogsByKey: {
+      "PAY-1": [
+        {
+          at: "2026-07-28T09:00:00.000Z",
+          from: null,
+          to: sprint.name,
+          fromId: null,
+          toId: String(sprint.id),
+        },
+      ],
+    },
+    estimation: common.estimation,
+    now: common.now,
+  });
+  assert.equal(snapWith.healthScore, snapWithout.healthScore);
+  assert.equal(
+    snapWith.readinessFindings.some((row) => row.signalType === "missing_sprint_goal"),
+    false,
+  );
+  assert.ok(
+    snapWithout.readinessFindings.some((row) => row.signalType === "missing_sprint_goal"),
   );
 });
 
@@ -601,7 +716,15 @@ test("buildHealthSnapshot adds coaching sections without changing health score",
   assert.ok(Array.isArray(snapshot.retrospectiveQuestions));
   assert.ok(snapshot.briefs.teamUpdate.plain);
   assert.ok(snapshot.briefs.leadershipBrief.markdown);
-  assert.equal(snapshot.readiness.sprintGoalPolicy.affectsReadiness, false);
+  assert.deepEqual(snapshot.readiness.sprintGoalPolicy, {
+    affectsHealth: false,
+    raisesFindingWhenMissing: true,
+    note:
+      "A missing sprint goal raises a readiness finding for coaching visibility. It does not change the sprint health score formula or scoring weights.",
+  });
+  assert.ok(
+    snapshot.readinessFindings.some((row) => row.signalType === "missing_sprint_goal"),
+  );
   assert.equal(snapshot.capabilities.readiness.status, "available");
 });
 

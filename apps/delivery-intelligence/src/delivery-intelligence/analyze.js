@@ -325,7 +325,8 @@ export const buildHealthSnapshot = ({
     totalIssueCount: completion.totalCount,
   });
 
-  // Sprint goal must never affect readiness or health.
+  // Sprint goal never affects the health-score formula. Missing-goal detection
+  // is a readiness visibility finding only (see computeReadiness).
   const readiness = computeReadiness({
     issues,
     sprint,

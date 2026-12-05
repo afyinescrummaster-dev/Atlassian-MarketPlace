@@ -119,7 +119,8 @@ const dependencyContextFindings = (issue) => {
 };
 
 /**
- * Deterministic sprint readiness. Sprint goal is never scored or penalized.
+ * Deterministic sprint readiness. Sprint goal never affects the health-score
+ * formula; a missing goal may raise a visibility finding only.
  */
 export const computeReadiness = ({
   issues = [],
@@ -435,8 +436,26 @@ export const computeReadiness = ({
     findings.push(...dependencyContextFindings(issue));
   }
 
-  // Sprint goal must never create readiness findings or penalties.
-  void sprint?.goal;
+  // Missing sprint goal: visibility finding only (same severity band as
+  // missing_description). Does not feed the health-score formula.
+  const goalText = String(sprint?.goal || "").trim();
+  if (!goalText) {
+    findings.push(
+      finding({
+        severity: ATTENTION_LEVEL.HIGH,
+        issueKey: null,
+        issueSummary: "",
+        signalType: "missing_sprint_goal",
+        evidence: "The active sprint has no goal text in Jira.",
+        explanation:
+          "Sprint has no goal set. Agreeing on a sprint goal helps the team align on what success looks like for this sprint.",
+        suggestedAction: "Set a concise sprint goal in Jira before or during sprint planning.",
+        confidence: "high",
+        limitation:
+          "This finding is for coaching visibility only. It does not change the sprint health score.",
+      }),
+    );
+  }
 
   const severityRank = {
     [ATTENTION_LEVEL.CRITICAL]: 0,
@@ -499,6 +518,8 @@ export const computeReadiness = ({
         (r) =>
           r.signalType === "missing_parent" || r.signalType === "dependency_risk",
       ).length,
+      missingSprintGoal: findings.filter((r) => r.signalType === "missing_sprint_goal")
+        .length,
     },
     capabilities,
     descriptionQuality: {
@@ -519,9 +540,11 @@ export const computeReadiness = ({
     },
     // Explicit product rule documentation in payload for Rovo/tests.
     sprintGoalPolicy: {
-      affectsReadiness: false,
-      note: "A missing sprint goal must not reduce readiness, generate a negative finding, or affect health.",
+      affectsHealth: false,
+      raisesFindingWhenMissing: true,
+      note: "A missing sprint goal raises a readiness finding for coaching visibility. It does not change the sprint health score formula or scoring weights.",
     },
+    sprintGoal: goalText || null,
     elapsedShare: elapsed,
     committedIssueCount: committedKeys.size || null,
     lateAddedUnassignedRaisesUrgencyAt: NOT_STARTED_URGENCY_ELAPSED,

@@ -196,7 +196,7 @@ export const buildBriefs = ({
         body: [
           "Use evidence carefully: undetected acceptance criteria are not proof criteria are missing.",
           "Talk about systems and flow — not individual performance.",
-          "Sprint goal presence or absence does not affect readiness or health scoring.",
+          "A missing sprint goal is a readiness visibility finding only — it does not change the health score.",
         ].join("\n"),
       },
     ],

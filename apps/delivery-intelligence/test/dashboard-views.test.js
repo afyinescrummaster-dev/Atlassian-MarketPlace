@@ -111,6 +111,25 @@ test("readiness dimensions and issue rows stay grouped and searchable", () => {
   assert.equal(filterIssueRows(rows, { severity: "high" }).length, 1);
 });
 
+test("missing sprint goal readiness finding renders without inventing an issue key", () => {
+  const rows = readinessIssueRows(
+    [
+      {
+        signalType: "missing_sprint_goal",
+        severity: "high",
+        issueKey: null,
+        explanation: "Sprint has no goal set.",
+        evidence: "The active sprint has no goal text in Jira.",
+      },
+    ],
+    new Map(),
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].key, "signal:missing_sprint_goal");
+  assert.equal(rows[0].summary, "Sprint has no goal set");
+  assert.equal(rows[0].severity, "high");
+});
+
 test("findings filters and selected-issue detail stay issue-based", () => {
   const options = findingsFilterOptions(snapshot);
   assert.equal(options[0].id, "all");
@@ -185,8 +204,11 @@ test("detail views use the Jira product-page chrome instead of stacked cards", (
   assert.match(overview, /Focus queue/);
   assert.match(overview, /Additions growth/);
   assert.match(overview, /not a net scope change/);
+  assert.match(overview, /sprint-goal/);
+  assert.match(overview, /snapshot\.sprint\?\.goal/);
   assert.match(readiness, /readiness-hero/);
   assert.match(readiness, /Clear filter/);
+  assert.match(readiness, /missing sprint goal/i);
   assert.match(pace, /pace-workspace/);
   assert.match(pace, /affectedIssueCount/);
   assert.match(scope, /ScopeLine/);
